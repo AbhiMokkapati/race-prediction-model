@@ -302,25 +302,62 @@ ul.rows { list-style: none; margin: 0; padding: 0; }
 .pct { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--text-muted); text-align: right; }
 
 /* Actual-result column, shown on the Predictions tab for a completed race */
-.rows-with-actual.rows .row { grid-template-columns: 28px 8px 1fr 70px 52px 64px; }
-.actual-col-label {
-  text-align: right;
-  padding: 0 18px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-faint);
+.rows-with-actual.rows .row { grid-template-columns: 28px 8px 1fr 70px 52px 44px; }
+.row-legend {
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 18px 4px;
+  border-bottom: 1px solid var(--line);
 }
-.actual-value {
+.row-legend-label {
+  width: 44px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.actual-chip {
+  justify-self: end;
+  min-width: 44px;
+  padding: 2px 0;
+  text-align: center;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 12.5px;
-  text-align: right;
+  font-size: 11.5px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+  background: transparent;
+}
+.actual-chip.actual-hit {
+  color: var(--podium);
+  border-color: color-mix(in srgb, var(--podium) 55%, transparent);
+  background: color-mix(in srgb, var(--podium) 14%, transparent);
+  font-weight: 700;
+}
+.actual-chip.actual-near { color: var(--text); border-color: var(--text-faint); }
+.actual-chip.actual-miss { color: var(--text-faint); }
+.actual-chip.actual-none { border-color: transparent; color: var(--text-faint); }
+
+.actual-results-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   color: var(--text-muted);
 }
-.actual-value.actual-match { color: var(--accent); font-weight: 700; }
-.actual-results-banner { grid-column: 1 / -1; margin-bottom: 4px; }
+.actual-results-banner .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.actual-results-banner .legend-swatch {
+  width: 14px; height: 10px; border-radius: 3px; border: 1px solid var(--line);
+}
+.legend-swatch.actual-hit { border-color: var(--podium); background: color-mix(in srgb, var(--podium) 30%, transparent); }
+.legend-swatch.actual-near { border-color: var(--text-faint); }
 
 /* ---------- Driver stats view ---------- */
 .stats-panel {

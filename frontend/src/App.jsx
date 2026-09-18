@@ -373,7 +373,12 @@ export default function App() {
             {isPastRace && (
               <div className="actual-results-banner">
                 {resultsByDriver ? (
-                  <span className="sub">Showing actual results for this completed race alongside each prediction.</span>
+                  <>
+                    <span>Actual result vs. prediction:</span>
+                    <span className="legend-item"><span className="legend-swatch actual-hit" />exact</span>
+                    <span className="legend-item"><span className="legend-swatch actual-near" />within 2</span>
+                    <span className="legend-item"><span className="legend-swatch" />further off</span>
+                  </>
                 ) : resultsKey === raceKey && !job ? (
                   <button className="jump-btn" onClick={() => fetchResultsAndBacktest(selectedRace)}>
                     Fetch actual results for this race

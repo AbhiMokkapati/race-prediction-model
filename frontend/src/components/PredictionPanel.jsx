@@ -1,5 +1,15 @@
 import { getTeamColor } from '../teamColors'
 
+// How close a predicted rank was to what actually happened: exact, within two
+// places, or further off. 'none' when there's no actual result for the driver.
+export function accuracyTone(predictedRank, actual) {
+  if (actual == null) return 'none'
+  const gap = Math.abs(Number(actual) - Number(predictedRank))
+  if (gap === 0) return 'hit'
+  if (gap <= 2) return 'near'
+  return 'miss'
+}
+
 /**
  * Renders one independently-sorted ranked list (Grid, Win, or Podium).
  * `rows` must already be sorted by the caller - each panel owns its own
@@ -21,7 +31,12 @@ export default function PredictionPanel({ title, sub, rows, rankKey, probKey, re
         <h2>{title}</h2>
         <span className="sub">{sub}</span>
       </div>
-      {results && <div className="actual-col-label">{actualLabel}</div>}
+      {results && (
+        <div className="row-legend" aria-hidden="true">
+          <span className="row-legend-spacer" />
+          <span className="row-legend-label">{actualLabel}</span>
+        </div>
+      )}
       <ul className={`rows ${results ? 'rows-with-actual' : ''}`}>
         {rows.map((r) => {
           const color = getTeamColor(r.team)
@@ -29,7 +44,7 @@ export default function PredictionPanel({ title, sub, rows, rankKey, probKey, re
           const rel = (r[probKey] / max) * 100
           const actual = results?.[r.driver]?.[actualKey]
           const predictedRank = r[rankKey]
-          const matched = actual != null && Number(actual) === Number(predictedRank)
+          const tone = accuracyTone(predictedRank, actual)
           return (
             <li className="row" key={r.driver}>
               <span className="pos">P{predictedRank}</span>
@@ -43,7 +58,10 @@ export default function PredictionPanel({ title, sub, rows, rankKey, probKey, re
               </span>
               <span className="pct">{pct < 0.1 ? pct.toFixed(3) : pct.toFixed(1)}%</span>
               {results && (
-                <span className={`actual-value ${matched ? 'actual-match' : ''}`}>
+                <span
+                  className={`actual-chip actual-${tone}`}
+                  title={actual != null ? `Predicted P${predictedRank}, actual P${actual}` : 'No actual result'}
+                >
                   {actual != null ? `P${actual}` : '-'}
                 </span>
               )}
