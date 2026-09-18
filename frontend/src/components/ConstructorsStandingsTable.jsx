@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { getTeamColor } from '../teamColors'
 
-const COLUMNS = [
+export const COLUMNS = [
   { key: 'team', label: 'Team', numeric: false },
   { key: 'driverCodes', label: 'Drivers', numeric: false },
   { key: 'races', label: 'Races', numeric: true },
@@ -14,7 +14,7 @@ const COLUMNS = [
 // Driver-level season stats already carry each driver's team, so the
 // constructors' championship is just those rows grouped and summed - no
 // extra backend endpoint needed.
-function groupByConstructor(rows) {
+export function groupByConstructor(rows) {
   const byTeam = new Map()
   for (const r of rows) {
     const entry = byTeam.get(r.team) ?? {
@@ -29,6 +29,27 @@ function groupByConstructor(rows) {
     byTeam.set(r.team, entry)
   }
   return [...byTeam.values()].map(e => ({ ...e, points: Math.round(e.points * 10) / 10 }))
+}
+
+// Extracted as a standalone pure function (rather than inlined in the
+// component) specifically so it's unit-testable against COLUMNS' actual key
+// list without rendering - the sort key vs. data field name mismatch bug
+// this guards against (regression test: ConstructorsStandingsTable.test.js)
+// produced no error, just a silently-inert sort click, which a render-only
+// test could easily miss.
+export function sortTeams(teams, sortKey, sortDir) {
+  return [...teams].sort((a, b) => {
+    let av = a[sortKey]
+    let bv = b[sortKey]
+    if (Array.isArray(av)) {
+      av = av.join(' / ')
+      bv = bv.join(' / ')
+    }
+    if (typeof av === 'string') {
+      return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
+    }
+    return sortDir === 'asc' ? av - bv : bv - av
+  })
 }
 
 export default function ConstructorsStandingsTable({ rows, year }) {
@@ -46,18 +67,7 @@ export default function ConstructorsStandingsTable({ rows, year }) {
     }
   }
 
-  const sorted = [...teams].sort((a, b) => {
-    let av = a[sortKey]
-    let bv = b[sortKey]
-    if (Array.isArray(av)) {
-      av = av.join(' / ')
-      bv = bv.join(' / ')
-    }
-    if (typeof av === 'string') {
-      return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
-    }
-    return sortDir === 'asc' ? av - bv : bv - av
-  })
+  const sorted = sortTeams(teams, sortKey, sortDir)
 
   return (
     <section className="panel stats-panel">
