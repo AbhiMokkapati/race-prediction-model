@@ -41,11 +41,17 @@ def _load_models():
 
 def _grid_payload(grid_df):
     """Already sorted correctly by PredictedGridPosition (single metric)."""
+    # PredictedGridPosition is always a valid int (it's the sorted row index
+    # + 1, never sourced from raw data), but PoleProbability is derived from
+    # the ranker's raw scores over that driver's features - degenerate to
+    # NaN in the same rare all-features-missing scenario _sorted_payload
+    # guards against, so guard it here too rather than crashing the whole
+    # grid-prediction job over one driver.
     return [
         {
             "driver": row["Driver"],
             "team": row["Team"],
-            "poleProbability": float(row["PoleProbability"]),
+            "poleProbability": None if pd.isna(row["PoleProbability"]) else float(row["PoleProbability"]),
             "predictedGridPosition": int(row["PredictedGridPosition"]),
         }
         for _, row in grid_df.iterrows()

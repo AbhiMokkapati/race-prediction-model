@@ -117,7 +117,15 @@ def predict_upcoming_race(model, circuit_name, year, event_name, podium_model=No
     }
 
     print("Collecting current driver/team form...")
-    driver_form, team_form, driver_quali_form, team_quali_form = get_current_form_snapshot(prev_years)
+    # Rolling form must include the current season's races run so far -
+    # unlike prev_years (circuit lap history, where this year's running of
+    # THIS circuit hasn't happened yet so must stay excluded), "recent form"
+    # is driver/team-wide and skipping the current year would leave it
+    # anywhere from one race to a full season stale (get_current_form_snapshot
+    # safely no-ops on any of this year's races that haven't happened yet -
+    # see _walk_season_history's `if results is None or results.empty: continue`).
+    form_years = range(2018, year + 1)
+    driver_form, team_form, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years)
 
     print("Preparing prediction features...")
     race_data = prepare_race_prediction_features(
@@ -175,12 +183,14 @@ def predict_qualifying(pole_model, circuit_name, year, event_name):
         DataFrame: Drivers ranked by predicted pole probability, with a
             PredictedGridPosition column (1 = predicted pole)
     """
-    prev_years = range(2018, year)
+    # Rolling form must include this season's races so far - see the longer
+    # explanation in predict_upcoming_race().
+    form_years = range(2018, year + 1)
 
     quali_results, event_name, _weather = _load_roster(circuit_name, year, event_name)
 
     print("Collecting current qualifying form...")
-    _, _, driver_quali_form, team_quali_form = get_current_form_snapshot(prev_years)
+    _, _, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years)
 
     print("Preparing qualifying prediction features...")
     quali_data = prepare_quali_prediction_features(quali_results, driver_quali_form, team_quali_form)
@@ -235,7 +245,10 @@ def predict_upcoming_race_ranked(race_ranker, circuit_name, year, event_name, n_
     upcoming_race = {'year': year, 'event': event_name, 'circuit': circuit_name}
 
     print("Collecting current driver/team form...")
-    driver_form, team_form, driver_quali_form, team_quali_form = get_current_form_snapshot(prev_years)
+    # Rolling form must include this season's races so far - see the longer
+    # explanation in predict_upcoming_race().
+    form_years = range(2018, year + 1)
+    driver_form, team_form, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years)
 
     print("Preparing prediction features...")
     race_data = prepare_race_prediction_features(
@@ -277,12 +290,14 @@ def predict_qualifying_ranked(quali_ranker, circuit_name, year, event_name):
         DataFrame: Drivers ranked by predicted pole probability, with a
             PredictedGridPosition column - same shape as predict_qualifying()
     """
-    prev_years = range(2018, year)
+    # Rolling form must include this season's races so far - see the longer
+    # explanation in predict_upcoming_race().
+    form_years = range(2018, year + 1)
 
     quali_results, event_name, _weather = _load_roster(circuit_name, year, event_name)
 
     print("Collecting current qualifying form...")
-    _, _, driver_quali_form, team_quali_form = get_current_form_snapshot(prev_years)
+    _, _, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years)
 
     print("Preparing qualifying prediction features...")
     quali_data = prepare_quali_prediction_features(quali_results, driver_quali_form, team_quali_form)

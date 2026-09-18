@@ -3,7 +3,7 @@ import { getTeamColor } from '../teamColors'
 
 const COLUMNS = [
   { key: 'team', label: 'Team', numeric: false },
-  { key: 'drivers', label: 'Drivers', numeric: false },
+  { key: 'driverCodes', label: 'Drivers', numeric: false },
   { key: 'races', label: 'Races', numeric: true },
   { key: 'wins', label: 'Wins', numeric: true },
   { key: 'podiums', label: 'Podiums', numeric: true },
@@ -47,8 +47,12 @@ export default function ConstructorsStandingsTable({ rows, year }) {
   }
 
   const sorted = [...teams].sort((a, b) => {
-    const av = a[sortKey]
-    const bv = b[sortKey]
+    let av = a[sortKey]
+    let bv = b[sortKey]
+    if (Array.isArray(av)) {
+      av = av.join(' / ')
+      bv = bv.join(' / ')
+    }
     if (typeof av === 'string') {
       return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
     }
