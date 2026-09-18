@@ -15,6 +15,8 @@ explicitly invoked by a background job (see services/jobs.py).
 import sys
 from pathlib import Path
 
+import pandas as pd
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from model import load_model
@@ -59,10 +61,15 @@ def _sorted_payload(race_df, prob_col, position_col_out):
     sorted_df = race_df.sort_values(prob_col, ascending=False).reset_index(drop=True)
     out = []
     for i, (_, row) in enumerate(sorted_df.iterrows(), start=1):
+        grid_position = row["GridPosition"]
         out.append({
             "driver": row["Driver"],
             "team": row["Team"],
-            "gridPosition": int(row["GridPosition"]),
+            # Occasionally missing for a driver pulled in via the roster
+            # fallback (e.g. no recorded qualifying position in that
+            # session) - genuinely unknown, not an error, so pass through
+            # null rather than crashing on int(NaN).
+            "gridPosition": None if pd.isna(grid_position) else int(grid_position),
             "probability": float(row[prob_col]),
             position_col_out: i,
         })
