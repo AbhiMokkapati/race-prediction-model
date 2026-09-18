@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+cache/
+frontend/node_modules/
+frontend/dist/
+training_data.csv
+*.log

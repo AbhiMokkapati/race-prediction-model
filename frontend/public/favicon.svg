@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <rect width="48" height="48" rx="10" fill="#0B0D10"/>
+  <g transform="rotate(-12 24 24)">
+    <rect x="10" y="10" width="7" height="7" fill="#F2540A"/>
+    <rect x="17" y="10" width="7" height="7" fill="#EDEFF2"/>
+    <rect x="24" y="10" width="7" height="7" fill="#F2540A"/>
+    <rect x="31" y="10" width="7" height="7" fill="#EDEFF2"/>
+    <rect x="10" y="17" width="7" height="7" fill="#EDEFF2"/>
+    <rect x="17" y="17" width="7" height="7" fill="#F2540A"/>
+    <rect x="24" y="17" width="7" height="7" fill="#EDEFF2"/>
+    <rect x="31" y="17" width="7" height="7" fill="#F2540A"/>
+    <rect x="10" y="24" width="7" height="7" fill="#F2540A"/>
+    <rect x="17" y="24" width="7" height="7" fill="#EDEFF2"/>
+    <rect x="24" y="24" width="7" height="7" fill="#F2540A"/>
+    <rect x="31" y="24" width="7" height="7" fill="#EDEFF2"/>
+    <rect x="10" y="31" width="7" height="7" fill="#EDEFF2"/>
+    <rect x="17" y="31" width="7" height="7" fill="#F2540A"/>
+    <rect x="24" y="31" width="7" height="7" fill="#EDEFF2"/>
+    <rect x="31" y="31" width="7" height="7" fill="#F2540A"/>
+  </g>
+</svg>
