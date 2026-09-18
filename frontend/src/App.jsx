@@ -448,7 +448,7 @@ export default function App() {
       )}
 
       <footer>
-        F1 Prediction App &middot; LightGBM learning-to-rank + Plackett-Luce, time-based split, trained through 2022, tested on 2023
+        F1 Prediction App &middot; LightGBM learning-to-rank + Plackett-Luce, time-based split, trained through 2024, tested on 2025-2026
       </footer>
     </div>
   )
