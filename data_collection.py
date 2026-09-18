@@ -46,6 +46,18 @@ def _load_session(year, event_name, session_type):
             time.sleep(RATE_LIMIT_WAIT_SECONDS)
 
 
+def _is_future_event(event_row):
+    """True if an event's date is after today. Loading a session that hasn't
+    happened yet can never succeed, but _load_session's rate-limit retry loop
+    (up to 40 x 60s) can't tell that apart from a genuine rate limit - so
+    bulk collection loops must skip these up front instead of burning up to
+    40 minutes of retries per future race."""
+    event_date = event_row.get('EventDate')
+    if event_date is None or pd.isna(event_date):
+        return False
+    return event_date.date() > datetime.now(timezone.utc).date()
+
+
 def find_current_roster_event(before_date=None):
     """
     Find the most recently completed race as of `before_date` (default: now)
@@ -91,6 +103,9 @@ def collect_lap_time_features(circuit_name, years_to_analyze=None):
 
             if circuit_events.empty:
                 print(f"No events found for {circuit_name} in {year}")
+                continue
+
+            if _is_future_event(circuit_events.iloc[0]):
                 continue
 
             event_name = circuit_events.iloc[0]['EventName']
@@ -274,6 +289,8 @@ def _walk_season_history(years, n_recent=3, cache_path=SEASON_FORM_CACHE_PATH):
 
         for _, event in schedule.iterrows():
             event_name = event['EventName']
+            if _is_future_event(event):
+                continue
             cached_event = year_cache.get(event_name)
 
             if cached_event is not None:
@@ -507,7 +524,7 @@ def build_training_dataset(years=None, circuits=None):
                                'EventName')
                 circuit_events = schedule[schedule[circuit_col] == circuit]
 
-                if circuit_events.empty:
+                if circuit_events.empty or _is_future_event(circuit_events.iloc[0]):
                     continue
 
                 event_name = circuit_events.iloc[0]['EventName']
