@@ -301,6 +301,27 @@ ul.rows { list-style: none; margin: 0; padding: 0; }
 .bar { display: block; height: 100%; background: var(--team, var(--accent)); border-radius: 3px 0 0 3px; }
 .pct { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--text-muted); text-align: right; }
 
+/* Actual-result column, shown on the Predictions tab for a completed race */
+.rows-with-actual.rows .row { grid-template-columns: 28px 8px 1fr 70px 52px 64px; }
+.actual-col-label {
+  text-align: right;
+  padding: 0 18px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+}
+.actual-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  text-align: right;
+  color: var(--text-muted);
+}
+.actual-value.actual-match { color: var(--accent); font-weight: 700; }
+.actual-results-banner { grid-column: 1 / -1; margin-bottom: 4px; }
+
 /* ---------- Driver stats view ---------- */
 .stats-panel {
   margin-top: 28px;
