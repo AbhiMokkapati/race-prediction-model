@@ -1,11 +1,12 @@
 import json
+import os
 import sqlite3
 import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent.parent / "cache" / "app.db"
+DB_PATH = Path(os.environ.get("F1_DB_PATH") or Path(__file__).resolve().parent.parent / "cache" / "app.db")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS predictions (
