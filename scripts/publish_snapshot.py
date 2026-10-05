@@ -41,26 +41,30 @@ def compute_missing():
     races = get_current_races()
     upcoming, completed = races.get("upcoming"), races.get("completed")
 
-    if upcoming and get_cached_predictions(upcoming["year"], upcoming["event"]) is None:
-        print(f"Predicting {upcoming['year']} {upcoming['event']}...")
-        compute_predictions(upcoming["year"], upcoming["event"])
+    def step(label, cached, fn, *args):
+        """One failing step (e.g. FastF1 missing circuit info for a replay)
+        shouldn't stop the rest of the snapshot from being built."""
+        if cached(*args) is not None:
+            return
+        print(f"{label}...")
+        try:
+            fn(*args)
+        except Exception as e:
+            print(f"  SKIPPED - {label} failed: {e!r}")
+
+    if upcoming:
+        y, e = upcoming["year"], upcoming["event"]
+        step(f"Predicting {y} {e}", get_cached_predictions, compute_predictions, y, e)
 
     if completed:
         y, e = completed["year"], completed["event"]
-        if get_cached_predictions(y, e) is None:
-            print(f"Predicting {y} {e}...")
-            compute_predictions(y, e)
-        if get_cached_replay(y, e) is None:
-            print(f"Building replay {y} {e}...")
-            build_replay(y, e)
-        if get_cached_results(y, e) is None:
-            print(f"Fetching results {y} {e}...")
-            fetch_and_save_results(y, e)
+        step(f"Predicting {y} {e}", get_cached_predictions, compute_predictions, y, e)
+        step(f"Fetching results {y} {e}", get_cached_results, fetch_and_save_results, y, e)
+        step(f"Building replay {y} {e}", get_cached_replay, build_replay, y, e)
 
     year = (upcoming or completed or {}).get("year")
-    if year and get_cached_season_stats(year) is None:
-        print(f"Computing {year} season stats...")
-        compute_season_stats(year)
+    if year:
+        step(f"Computing {year} season stats", get_cached_season_stats, compute_season_stats, year)
 
 
 def write_snapshot():
