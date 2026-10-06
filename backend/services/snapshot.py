@@ -21,8 +21,6 @@ SNAPSHOT_PHOTOS = SNAPSHOT_DIR / "driver_photos"
 
 
 def seed_from_snapshot():
-    # fastf1.Cache.enable_cache("./cache") (data_collection.py) needs the dir to exist
-    (ROOT / "cache").mkdir(exist_ok=True)
     db.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     if SNAPSHOT_DB.exists():

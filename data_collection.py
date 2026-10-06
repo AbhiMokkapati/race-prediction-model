@@ -10,7 +10,9 @@ from fastf1.exceptions import RateLimitExceededError
 
 from config import CACHE_DIR, ANALYSIS_YEARS
 
-# Enable cache
+# Enable cache (FastF1 raises if the directory is missing, e.g. on a fresh deploy
+# where the gitignored cache/ doesn't exist yet)
+os.makedirs(CACHE_DIR, exist_ok=True)
 fastf1.Cache.enable_cache(CACHE_DIR)
 
 # v3: adds DNF/reliability history alongside race and qualifying history.
