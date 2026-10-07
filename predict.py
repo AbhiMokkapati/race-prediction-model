@@ -125,7 +125,7 @@ def predict_upcoming_race(model, circuit_name, year, event_name, podium_model=No
     # safely no-ops on any of this year's races that haven't happened yet -
     # see _walk_season_history's `if results is None or results.empty: continue`).
     form_years = range(2018, year + 1)
-    driver_form, team_form, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years)
+    driver_form, team_form, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years, stop_before=(year, event_name))
 
     print("Preparing prediction features...")
     race_data = prepare_race_prediction_features(
@@ -190,7 +190,7 @@ def predict_qualifying(pole_model, circuit_name, year, event_name):
     quali_results, event_name, _weather = _load_roster(circuit_name, year, event_name)
 
     print("Collecting current qualifying form...")
-    _, _, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years)
+    _, _, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years, stop_before=(year, event_name))
 
     print("Preparing qualifying prediction features...")
     quali_data = prepare_quali_prediction_features(quali_results, driver_quali_form, team_quali_form)
@@ -248,7 +248,7 @@ def predict_upcoming_race_ranked(race_ranker, circuit_name, year, event_name, n_
     # Rolling form must include this season's races so far - see the longer
     # explanation in predict_upcoming_race().
     form_years = range(2018, year + 1)
-    driver_form, team_form, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years)
+    driver_form, team_form, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years, stop_before=(year, event_name))
 
     print("Preparing prediction features...")
     race_data = prepare_race_prediction_features(
@@ -297,7 +297,7 @@ def predict_qualifying_ranked(quali_ranker, circuit_name, year, event_name):
     quali_results, event_name, _weather = _load_roster(circuit_name, year, event_name)
 
     print("Collecting current qualifying form...")
-    _, _, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years)
+    _, _, driver_quali_form, team_quali_form = get_current_form_snapshot(form_years, stop_before=(year, event_name))
 
     print("Preparing qualifying prediction features...")
     quali_data = prepare_quali_prediction_features(quali_results, driver_quali_form, team_quali_form)

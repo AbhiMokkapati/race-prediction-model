@@ -2,6 +2,7 @@ import json
 import os
 import sqlite3
 import time
+import threading
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -228,6 +229,21 @@ def fail_orphaned_jobs():
             "WHERE status='running'",
             (time.time(),),
         )
+
+
+_JOB_CLAIM_LOCK = threading.Lock()
+
+
+def claim_job(kind, year, event):
+    """Atomically 'find the running job for this race, else create one' -
+    separate find_running_job()/create_job() calls let two concurrent requests
+    (e.g. a double-fired effect) both see nothing running and both start a
+    duplicate FastF1 fetch. Returns (job_id, created)."""
+    with _JOB_CLAIM_LOCK:
+        existing = find_running_job(kind, year, event)
+        if existing:
+            return existing, False
+        return create_job(kind, year, event), True
 
 
 def find_running_job(kind, year, event):

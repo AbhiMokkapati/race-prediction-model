@@ -100,7 +100,13 @@ def get_current_races():
 
     if upcoming is None:
         # Season's over for this year - peek at next year's opener
-        next_year_events = [{**e, "year": this_year + 1} for e in _get_schedule(this_year + 1)]
+        # Next year's calendar may not be published yet - that just means
+        # there's no upcoming race to show, not an error.
+        try:
+            next_year_events = [{**e, "year": this_year + 1} for e in _get_schedule(this_year + 1)]
+        except Exception as e:
+            print(f"Could not load {this_year + 1} schedule: {e}")
+            next_year_events = []
         upcoming = next_year_events[0] if next_year_events else None
 
     completed = _find_completed_event(today)

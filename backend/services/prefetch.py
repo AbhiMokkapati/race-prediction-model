@@ -22,9 +22,9 @@ from .schedule import get_current_races
 
 
 def _maybe_start(kind, year, event, fn, *args):
-    if db.find_running_job(kind, year, event):
+    job_id, created = db.claim_job(kind, year, event)
+    if not created:
         return
-    job_id = db.create_job(kind, year, event)
     threading.Thread(target=_run, args=(job_id, fn, *args), daemon=True).start()
 
 

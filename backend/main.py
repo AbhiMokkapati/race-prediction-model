@@ -2,6 +2,9 @@ import matplotlib
 matplotlib.use("Agg")  # headless: predict.py/track_visualization.py import pyplot
 
 import os
+import threading
+import time
+from collections import defaultdict, deque
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -15,7 +18,14 @@ from .services.prefetch import prefetch_common_data
 from .services.driver_photos import PHOTO_CACHE_DIR
 from .services.snapshot import READ_ONLY, seed_from_snapshot
 
-app = FastAPI(title="F1 Prediction API")
+# The hosted (read-only) deploy is public - don't advertise the interactive
+# API explorer there.
+app = FastAPI(
+    title="F1 Prediction API",
+    docs_url=None if READ_ONLY else "/docs",
+    redoc_url=None if READ_ONLY else "/redoc",
+    openapi_url=None if READ_ONLY else "/openapi.json",
+)
 
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
@@ -25,6 +35,41 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+RATE_LIMIT_WINDOW_SECONDS = 60
+RATE_LIMIT_PER_IP = int(os.environ.get("RATE_LIMIT_PER_IP", "120"))
+RATE_LIMIT_GLOBAL = int(os.environ.get("RATE_LIMIT_GLOBAL", "1500"))
+_hits = defaultdict(deque)
+_global_hits = deque()
+_hits_lock = threading.Lock()
+
+
+def _client_ip(request):
+    # Behind Vercel's rewrite + Render's proxy the TCP peer is always a proxy;
+    # the original client is the left-most X-Forwarded-For entry. (Spoofable,
+    # which is why a global cap backs up the per-IP one.)
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _over_limit(ip, now):
+    cutoff = now - RATE_LIMIT_WINDOW_SECONDS
+    with _hits_lock:
+        for q in (_global_hits, _hits[ip]):
+            while q and q[0] < cutoff:
+                q.popleft()
+        if len(_global_hits) >= RATE_LIMIT_GLOBAL or len(_hits[ip]) >= RATE_LIMIT_PER_IP:
+            return True
+        _global_hits.append(now)
+        _hits[ip].append(now)
+        # Drop idle IPs so the table can't grow without bound
+        if len(_hits) > 5000:
+            for k in [k for k, q in _hits.items() if not q or q[-1] < cutoff]:
+                del _hits[k]
+        return False
+
+
 if READ_ONLY:
     # Hosted deploy: data is computed locally and shipped as a snapshot
     # (scripts/publish_snapshot.py), so anything that would recompute is off.
@@ -32,6 +77,13 @@ if READ_ONLY:
     async def block_writes(request, call_next):
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             return JSONResponse({"detail": "Read-only deployment"}, status_code=403)
+        return await call_next(request)
+
+    @app.middleware("http")
+    async def rate_limit(request, call_next):
+        if request.url.path != "/api/health" and _over_limit(_client_ip(request), time.monotonic()):
+            return JSONResponse({"detail": "Too many requests"}, status_code=429,
+                                headers={"Retry-After": str(RATE_LIMIT_WINDOW_SECONDS)})
         return await call_next(request)
 
 # Driver headshots (background removed) are cached to disk by driver_photos.py

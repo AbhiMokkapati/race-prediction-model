@@ -62,7 +62,7 @@ def train(reuse_dataset=False):
 
     return models
 
-def train_rankers(reuse_dataset=True):
+def train_rankers(reuse_dataset=True, workers=1):
     """
     Train the race-order and qualifying-order rankers from a single shared
     dataset. Separate from train() (the Winner/Podium/Pole classifiers) so
@@ -81,7 +81,9 @@ def train_rankers(reuse_dataset=True):
         training_data = pd.read_csv(TRAINING_DATA_CSV)
     else:
         print("Building training dataset...")
-        training_data = build_training_dataset(years=ANALYSIS_YEARS)
+        training_data = build_training_dataset(
+            years=ANALYSIS_YEARS, workers=workers,
+            checkpoint_dir=os.path.join(CACHE_DIR, 'dataset_parts'))
         training_data.to_csv(TRAINING_DATA_CSV, index=False)
         print(f"Dataset saved to '{TRAINING_DATA_CSV}' for reuse")
 

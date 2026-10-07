@@ -6,6 +6,20 @@ const client = axios.create({ baseURL: API_BASE_URL })
 
 const enc = (event) => encodeURIComponent(event)
 
+// Turn any request failure into a sentence safe to show users - never raw
+// Axios text or status codes.
+export function friendlyError(e) {
+  const status = e?.response?.status
+  if (status === 403) return "This data hasn't been published yet. Check back after the next update."
+  if (status === 429) return 'Too many requests right now. Please wait a minute and try again.'
+  if (status === 404) return "We don't have data for that yet."
+  if (status >= 500) return 'The server ran into a problem. Please try again in a moment.'
+  if (e?.code === 'ERR_NETWORK' || e?.code === 'ECONNABORTED' || !e?.response) {
+    return "Couldn't reach the server. Check your connection and try again."
+  }
+  return 'Something went wrong. Please try again.'
+}
+
 export const getCurrentRaces = () => client.get('/races/current').then(r => r.data)
 
 export const getSeasons = () => client.get('/races/seasons').then(r => r.data)

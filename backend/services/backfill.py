@@ -7,6 +7,7 @@ results. Skips anything already cached, so re-running a backfill after a new
 race completes only does the incremental work.
 """
 import sys
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -37,15 +38,17 @@ def backfill_season(year, progress_cb=None):
             progress(f"{prefix}: computing predictions...")
             try:
                 compute_predictions(year, event_name)
-            except Exception as exc:
-                progress(f"{prefix}: predictions failed ({exc}) - skipping")
+            except Exception:
+                traceback.print_exc()
+                progress(f"{prefix}: predictions failed - skipping")
                 continue
 
         if get_cached_results(year, event_name) is None:
             progress(f"{prefix}: fetching actual results...")
             try:
                 fetch_and_save_results(year, event_name)
-            except Exception as exc:
-                progress(f"{prefix}: results failed ({exc})")
+            except Exception:
+                traceback.print_exc()
+                progress(f"{prefix}: results failed")
 
     progress(f"Backfill complete - {total} races processed.")

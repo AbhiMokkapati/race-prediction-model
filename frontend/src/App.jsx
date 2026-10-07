@@ -10,7 +10,7 @@ import RacePicker from './components/RacePicker'
 import {
   getCurrentRaces, getSeasons, getEvents, getPredictions, refreshPredictions,
   getReplay, buildReplay, getSeasonStats, refreshSeasonStats, getJob,
-  getResults, refreshResults, getRaceBacktest, getSeasonBacktest, getAllTimeBacktest, backfillSeason,
+  getResults, refreshResults, getRaceBacktest, getSeasonBacktest, getAllTimeBacktest, backfillSeason, friendlyError,
 } from './api'
 
 const JOB_POLL_MS = 3000
@@ -59,7 +59,7 @@ export default function App() {
 
   // ---- On open: resolve seasons + current races (cheap), default to upcoming ----
   useEffect(() => {
-    getSeasons().then(setSeasons).catch(e => setError(String(e)))
+    getSeasons().then(setSeasons).catch(e => setError(friendlyError(e)))
     getCurrentRaces().then((races) => {
       setCurrentRaces(races)
       const defaultRace = races.upcoming || races.completed
@@ -67,7 +67,7 @@ export default function App() {
         setSelectedYear(defaultRace.year)
         setSelectedEvent(defaultRace.event)
       }
-    }).catch(e => setError(String(e)))
+    }).catch(e => setError(friendlyError(e)))
   }, [])
 
   // ---- Load the event list whenever the selected season changes ----
@@ -80,7 +80,7 @@ export default function App() {
         if (prev && evts.some(e => e.event === prev)) return prev
         return evts[0]?.event ?? null
       })
-    }).catch(e => setError(String(e)))
+    }).catch(e => setError(friendlyError(e)))
   }, [selectedYear])
 
   const selectedRace = (selectedYear != null && selectedEvent)
@@ -168,7 +168,7 @@ export default function App() {
         }
       } catch (e) {
         stopPolling()
-        setError(String(e))
+        setError(friendlyError(e))
       }
     }, JOB_POLL_MS)
   }
@@ -191,7 +191,7 @@ export default function App() {
           setPredictionsKey(key)
         })
       } catch (e) {
-        setError(String(e))
+        setError(friendlyError(e))
       }
     }
   }
@@ -212,7 +212,7 @@ export default function App() {
           setReplayKey(key)
         })
       } catch (e) {
-        setError(String(e))
+        setError(friendlyError(e))
       }
     }
   }
@@ -232,7 +232,7 @@ export default function App() {
           setStatsKey(year)
         })
       } catch (e) {
-        setError(String(e))
+        setError(friendlyError(e))
       }
     }
   }
@@ -270,7 +270,7 @@ export default function App() {
           .catch(() => {})
       })
     } catch (e) {
-      setError(String(e))
+      setError(friendlyError(e))
     }
   }
 
@@ -280,7 +280,7 @@ export default function App() {
       setJob({ status: 'running', progress_text: 'Starting backfill...' })
       pollJob(jobId, () => { if (selectedRace) loadBacktest(selectedRace) })
     } catch (e) {
-      setError(String(e))
+      setError(friendlyError(e))
     }
   }
 
@@ -370,16 +370,9 @@ export default function App() {
       {view === 'predictions' && (
         predictions ? (
           <div className={`panels ${predictionsStale ? 'stale' : ''}`}>
-            {isPastRace && (
+            {isPastRace && !resultsByDriver && (
               <div className="actual-results-banner">
-                {resultsByDriver ? (
-                  <>
-                    <span>Actual result vs. prediction:</span>
-                    <span className="legend-item"><span className="legend-swatch actual-hit" />exact</span>
-                    <span className="legend-item"><span className="legend-swatch actual-near" />within 2</span>
-                    <span className="legend-item"><span className="legend-swatch" />further off</span>
-                  </>
-                ) : resultsKey === raceKey && !job ? (
+                {resultsKey === raceKey && !job ? (
                   <button className="jump-btn" onClick={() => fetchResultsAndBacktest(selectedRace)}>
                     Fetch actual results for this race
                   </button>
@@ -388,13 +381,13 @@ export default function App() {
             )}
             <PredictionPanel title="Predicted Grid Order" sub="Pole model" rows={predictions.grid}
               rankKey="predictedGridPosition" probKey="poleProbability"
-              results={resultsByDriver} actualKey="gridPosition" actualLabel="Actual Grid" />
+              results={resultsByDriver} actualKey="gridPosition" actualLabel="Actual" />
             <PredictionPanel title="Win Probability" sub="Race model" rows={predictions.win}
               rankKey="winRank" probKey="probability"
-              results={resultsByDriver} actualKey="finishPosition" actualLabel="Actual Finish" />
+              results={resultsByDriver} actualKey="finishPosition" actualLabel="Actual" />
             <PredictionPanel title="Podium Probability" sub="Podium model" rows={predictions.podium}
               rankKey="podiumRank" probKey="probability"
-              results={resultsByDriver} actualKey="finishPosition" actualLabel="Actual Finish" />
+              results={resultsByDriver} actualKey="finishPosition" actualLabel="Actual" />
           </div>
         ) : !job && !error && (
           <div className="empty-state">Loading predictions...</div>
