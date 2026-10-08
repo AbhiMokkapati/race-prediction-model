@@ -5,6 +5,15 @@ function Flag({ ok }) {
   return <span className={`flag ${ok ? 'flag-good' : 'flag-bad'}`}>{ok ? '✓' : '✕'}</span>
 }
 
+function SplitNote({ heldOut }) {
+  if (heldOut !== false) return null
+  return (
+    <div className="split-note">
+      This season was part of the model's training data, so accuracy here is optimistic.
+    </div>
+  )
+}
+
 function RaceDetail({ backtest }) {
   return (
     <section className="panel backtest-detail">
@@ -12,6 +21,7 @@ function RaceDetail({ backtest }) {
         <h2>Predicted vs Actual</h2>
         <span className="sub">{backtest.event} {backtest.year}</span>
       </div>
+      <SplitNote heldOut={backtest.heldOut} />
       <div className="backtest-summary">
         <div className="stat-tile">
           <span className="stat-label">Winner</span>
@@ -84,6 +94,7 @@ function SeasonTrend({ season, onBackfill, backfillDisabled }) {
           </button>
         )}
       </div>
+      <SplitNote heldOut={season.heldOut} />
       {season.raceCount === 0 && (
         <div className="empty-state">
           No backtestable races cached yet for this season - run a backfill to compute predictions
@@ -131,18 +142,41 @@ function SeasonTrend({ season, onBackfill, backfillDisabled }) {
   )
 }
 
+const pct = (v) => (v != null ? `${(v * 100).toFixed(0)}%` : '-')
+
+function yearRange(years) {
+  if (!years?.length) return ''
+  return years.length === 1 ? `${years[0]}` : `${years[0]}\u2013${years[years.length - 1]}`
+}
+
 function AllTimeTrend({ allTime }) {
   const maxAcc = Math.max(...allTime.seasons.map(s => s.winnerAccuracy ?? 0), 1e-9)
+  const split = allTime.split
 
   return (
     <section className="panel">
       <div className="panel-head">
         <h2>Historical Trend</h2>
-        <span className="sub">
-          All seasons &middot; {allTime.totalRaces} races &middot;{' '}
-          {allTime.overallWinnerAccuracy != null ? `${(allTime.overallWinnerAccuracy * 100).toFixed(0)}% overall winner accuracy` : 'no data yet'}
-        </span>
+        <span className="sub">All seasons &middot; {allTime.totalRaces} races</span>
       </div>
+      {split ? (
+        <div className="backtest-summary">
+          <div className="stat-tile">
+            <span className="stat-label">Held-out seasons ({yearRange(split.heldOut.years)})</span>
+            <span className="stat-value">{pct(split.heldOut.winnerAccuracy)}</span>
+            <span className="stat-note">{split.heldOut.raceCount} races the model never saw</span>
+          </div>
+          <div className="stat-tile">
+            <span className="stat-label">Trained-on seasons ({yearRange(split.trainedOn.years)})</span>
+            <span className="stat-value">{pct(split.trainedOn.winnerAccuracy)}</span>
+            <span className="stat-note">{split.trainedOn.raceCount} races, in-sample (optimistic)</span>
+          </div>
+        </div>
+      ) : (
+        <div className="split-note">
+          {allTime.overallWinnerAccuracy != null ? `${pct(allTime.overallWinnerAccuracy)} overall winner accuracy` : 'no data yet'}
+        </div>
+      )}
       <ul className="rows backtest-rows">
         {allTime.seasons.map(s => {
           const rel = maxAcc > 0 ? ((s.winnerAccuracy ?? 0) / maxAcc) * 100 : 0
@@ -151,11 +185,16 @@ function AllTimeTrend({ allTime }) {
               <span className="pos">{s.year}</span>
               <span className="driver backtest-event">
                 <span className="code">{s.raceCount} races</span>
+                {s.heldOut != null && (
+                  <span className={`split-tag ${s.heldOut ? 'split-tag-heldout' : ''}`}>
+                    {s.heldOut ? 'held out' : 'trained on'}
+                  </span>
+                )}
               </span>
               <span className="barwrap">
-                <span className="bar" style={{ width: `${rel}%` }} />
+                <span className={`bar ${s.heldOut === false ? 'bar-insample' : ''}`} style={{ width: `${rel}%` }} />
               </span>
-              <span className="pct">{s.winnerAccuracy != null ? `${(s.winnerAccuracy * 100).toFixed(0)}%` : '-'}</span>
+              <span className="pct">{pct(s.winnerAccuracy)}</span>
             </li>
           )
         })}

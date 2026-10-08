@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import pandas as pd
 import fastf1
@@ -6,7 +7,7 @@ from config import CACHE_DIR, ANALYSIS_YEARS
 from data_collection import build_training_dataset
 from feature_engineering import prepare_features, prepare_ranking_features
 from model import train_model, save_model, load_model, plot_feature_importance
-from ranking import train_ranker
+from ranking import train_ranker, _time_based_group_split
 from predict import predict_upcoming_race, predict_qualifying, visualize_predictions, predict_2025_season
 from track_visualization import animate_race
 
@@ -23,6 +24,7 @@ MODEL_FILES = {'Winner': 'model.pkl', 'Podium': 'model_podium.pkl', 'Pole': 'mod
 RANKER_FILES = {'Race': 'model_race_ranker.pkl', 'Quali': 'model_quali_ranker.pkl'}
 
 TRAINING_DATA_CSV = 'training_data.csv'
+MODEL_META_JSON = 'model_meta.json'
 
 def train(reuse_dataset=False):
     """
@@ -88,6 +90,7 @@ def train_rankers(reuse_dataset=True, workers=1):
         print(f"Dataset saved to '{TRAINING_DATA_CSV}' for reuse")
 
     models = {}
+    held_out_years = None
     for target, model_filename in RANKER_FILES.items():
         print(f"\nPreparing ranking features for '{target}' ranker...")
         X, y, group_sizes, meta = prepare_ranking_features(training_data, target=target)
@@ -104,6 +107,17 @@ def train_rankers(reuse_dataset=True, workers=1):
         save_model(model, filename=model_filename)
         print(f"Model saved to '{model_filename}'")
         models[target] = model
+
+        if held_out_years is None:
+            *_, trained, held_out_years = _time_based_group_split(meta['Year'], group_sizes)
+            trained_years = trained
+
+    # The backtest labels seasons as "trained on" vs "held out" from this file,
+    # so it must always describe the models that were just saved.
+    with open(MODEL_META_JSON, 'w') as f:
+        json.dump({"trainedYears": [int(y) for y in trained_years],
+                   "heldOutYears": [int(y) for y in held_out_years]}, f, indent=2)
+    print(f"Wrote '{MODEL_META_JSON}' (held-out seasons: {held_out_years})")
 
     return models
 

@@ -657,3 +657,13 @@ footer {
   color: var(--text-faint);
   font-family: var(--font-mono);
 }
+
+/* Backtest: held-out vs trained-on seasons */
+.split-note { font-size: 12px; color: var(--text-muted); margin: 0 0 12px; }
+.split-tag {
+  align-self: flex-start; margin-top: 3px; padding: 1px 6px; border-radius: 4px;
+  font-family: var(--font-mono); font-size: 10.5px;
+  color: var(--text-faint); border: 1px solid var(--line);
+}
+.split-tag-heldout { color: var(--text); border-color: var(--text-muted); }
+.bar-insample { opacity: 0.45; }

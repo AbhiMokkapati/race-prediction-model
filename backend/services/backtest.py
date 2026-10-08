@@ -13,7 +13,24 @@ results are cached - schedule_service.get_current_races's "completed" plus
 prefetch's auto-fetch (see services/prefetch.py) keeps that pair filled in
 as races finish.
 """
+import json
+from pathlib import Path
+
 from .. import db
+
+MODEL_META_PATH = Path(__file__).resolve().parent.parent.parent / "model_meta.json"
+
+
+def held_out_years():
+    """Seasons the current models never saw in training (written by
+    main.train_rankers). Scoring a model on seasons it trained on measures
+    memorization, so the backtest reports the two groups separately.
+    Returns None if unknown (no metadata file)."""
+    try:
+        meta = json.loads(MODEL_META_PATH.read_text())
+        return {int(y) for y in meta["heldOutYears"]}
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def _race_summary(year, event):
@@ -96,10 +113,16 @@ def _driver_table(year, event):
     return rows
 
 
+def _is_held_out(year):
+    held = held_out_years()
+    return None if held is None else year in held
+
+
 def compute_race_backtest(year, event):
     summary = _race_summary(year, event)
     if summary is None:
         return None
+    summary["heldOut"] = _is_held_out(year)
     summary["drivers"] = _driver_table(year, event)
     return summary
 
@@ -118,7 +141,7 @@ def compute_season_backtest(year, schedule_events=None):
 
     races = [r for r in (_race_summary(year, e) for e in ordered) if r is not None]
     if not races:
-        return {"year": year, "races": [], "raceCount": 0}
+        return {"year": year, "races": [], "raceCount": 0, "heldOut": _is_held_out(year)}
 
     n = len(races)
     winner_acc = sum(1 for r in races if r["winnerCorrect"]) / n
@@ -128,6 +151,7 @@ def compute_season_backtest(year, schedule_events=None):
 
     return {
         "year": year,
+        "heldOut": _is_held_out(year),
         "raceCount": n,
         "winnerAccuracy": round(winner_acc, 3),
         "avgPodiumHits": round(sum(podium_rates) / len(podium_rates), 2) if podium_rates else None,
@@ -137,19 +161,36 @@ def compute_season_backtest(year, schedule_events=None):
     }
 
 
+def _pooled(seasons):
+    """Race-weighted winner accuracy over a group of seasons."""
+    races = sum(s["raceCount"] for s in seasons)
+    if not races:
+        return {"raceCount": 0, "winnerAccuracy": None, "years": []}
+    weighted = sum(s["winnerAccuracy"] * s["raceCount"] for s in seasons)
+    return {"raceCount": races, "winnerAccuracy": round(weighted / races, 3),
+            "years": [s["year"] for s in seasons]}
+
+
 def compute_all_time_backtest():
     years = db.get_all_results_years()
     seasons = [compute_season_backtest(year) for year in years]
     seasons = [s for s in seasons if s["raceCount"] > 0]
 
     total_races = sum(s["raceCount"] for s in seasons)
-    overall_winner_acc = None
-    if total_races:
-        weighted = sum(s["winnerAccuracy"] * s["raceCount"] for s in seasons)
-        overall_winner_acc = round(weighted / total_races, 3)
+    overall = _pooled(seasons)["winnerAccuracy"]
+
+    # In-sample seasons flatter the model; only held-out ones are an honest
+    # estimate of how it does on races it hasn't seen.
+    split = None
+    if held_out_years() is not None:
+        split = {
+            "heldOut": _pooled([s for s in seasons if s["heldOut"]]),
+            "trainedOn": _pooled([s for s in seasons if not s["heldOut"]]),
+        }
 
     return {
         "seasons": seasons,
         "totalRaces": total_races,
-        "overallWinnerAccuracy": overall_winner_acc,
+        "overallWinnerAccuracy": overall,
+        "split": split,
     }
