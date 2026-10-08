@@ -6,11 +6,13 @@ import ConstructorsStandingsTable from './components/ConstructorsStandingsTable'
 import CalendarView from './components/CalendarView'
 import BacktestPanel from './components/BacktestPanel'
 import JobBanner from './components/JobBanner'
+import ErrorNotice from './components/ErrorNotice'
+import { reloadPage } from './reload'
 import RacePicker from './components/RacePicker'
 import {
   getCurrentRaces, getSeasons, getEvents, getPredictions, refreshPredictions,
   getReplay, buildReplay, getSeasonStats, refreshSeasonStats, getJob,
-  getResults, refreshResults, getRaceBacktest, getSeasonBacktest, getAllTimeBacktest, backfillSeason, friendlyError,
+  getResults, refreshResults, getRaceBacktest, getSeasonBacktest, getAllTimeBacktest, backfillSeason, describeError,
 } from './api'
 
 const JOB_POLL_MS = 3000
@@ -59,7 +61,7 @@ export default function App() {
 
   // ---- On open: resolve seasons + current races (cheap), default to upcoming ----
   useEffect(() => {
-    getSeasons().then(setSeasons).catch(e => setError(friendlyError(e)))
+    getSeasons().then(setSeasons).catch(e => setError(describeError(e)))
     getCurrentRaces().then((races) => {
       setCurrentRaces(races)
       const defaultRace = races.upcoming || races.completed
@@ -67,7 +69,7 @@ export default function App() {
         setSelectedYear(defaultRace.year)
         setSelectedEvent(defaultRace.event)
       }
-    }).catch(e => setError(friendlyError(e)))
+    }).catch(e => setError(describeError(e)))
   }, [])
 
   // ---- Load the event list whenever the selected season changes ----
@@ -80,7 +82,7 @@ export default function App() {
         if (prev && evts.some(e => e.event === prev)) return prev
         return evts[0]?.event ?? null
       })
-    }).catch(e => setError(friendlyError(e)))
+    }).catch(e => setError(describeError(e)))
   }, [selectedYear])
 
   const selectedRace = (selectedYear != null && selectedEvent)
@@ -168,7 +170,7 @@ export default function App() {
         }
       } catch (e) {
         stopPolling()
-        setError(friendlyError(e))
+        setError(describeError(e))
       }
     }, JOB_POLL_MS)
   }
@@ -191,7 +193,7 @@ export default function App() {
           setPredictionsKey(key)
         })
       } catch (e) {
-        setError(friendlyError(e))
+        setError(describeError(e))
       }
     }
   }
@@ -212,7 +214,7 @@ export default function App() {
           setReplayKey(key)
         })
       } catch (e) {
-        setError(friendlyError(e))
+        setError(describeError(e))
       }
     }
   }
@@ -232,7 +234,7 @@ export default function App() {
           setStatsKey(year)
         })
       } catch (e) {
-        setError(friendlyError(e))
+        setError(describeError(e))
       }
     }
   }
@@ -270,7 +272,7 @@ export default function App() {
           .catch(() => {})
       })
     } catch (e) {
-      setError(friendlyError(e))
+      setError(describeError(e))
     }
   }
 
@@ -280,7 +282,7 @@ export default function App() {
       setJob({ status: 'running', progress_text: 'Starting backfill...' })
       pollJob(jobId, () => { if (selectedRace) loadBacktest(selectedRace) })
     } catch (e) {
-      setError(friendlyError(e))
+      setError(describeError(e))
     }
   }
 
@@ -364,7 +366,14 @@ export default function App() {
         </button>
       </div>
 
-      {error && <div className="banner error">{error}</div>}
+      {error && (
+        <ErrorNotice
+          variant={error.variant}
+          title={error.title}
+          message={error.message}
+          onRetry={error.retryable ? reloadPage : undefined}
+        />
+      )}
       <JobBanner job={job} />
 
       {view === 'predictions' && (

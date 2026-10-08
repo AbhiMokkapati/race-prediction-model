@@ -17,6 +17,12 @@ describe('JobBanner', () => {
     expect(html).not.toMatch(/429|HTTPError|internal|key=|unknown error/i)
   })
 
+  it('shows a title and a retry button, not a bare red strip', () => {
+    const html = renderToStaticMarkup(<JobBanner job={{ status: 'failed' }} />)
+    expect(html).toContain('role="alert"')
+    expect(html).toContain('Try again')
+  })
+
   it('shows the same sentence when there is no error_text', () => {
     const html = renderToStaticMarkup(<JobBanner job={{ status: 'failed' }} />)
     expect(html).toContain(escaped(JOB_FAILED_MESSAGE))

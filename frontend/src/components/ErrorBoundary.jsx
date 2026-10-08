@@ -1,4 +1,6 @@
 import { Component } from 'react'
+import ErrorNotice from './ErrorNotice'
+import { reloadPage } from '../reload'
 
 export const CRASH_MESSAGE = 'Something went wrong while showing this page. Please reload and try again.'
 
@@ -18,11 +20,8 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.failed) return this.props.children
     return (
-      <div className="banner error" role="alert" style={{ margin: '24px auto', maxWidth: 560 }}>
-        <span>{CRASH_MESSAGE}</span>
-        <button className="jump-btn" onClick={() => window.location.reload()} style={{ marginLeft: 12 }}>
-          Reload
-        </button>
+      <div className="notice-wrap">
+        <ErrorNotice title="This page hit a snag" message={CRASH_MESSAGE} onRetry={reloadPage} retryLabel="Reload" />
       </div>
     )
   }

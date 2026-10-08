@@ -210,7 +210,6 @@ h1 {
   align-items: center;
   gap: 10px;
 }
-.banner.error { border-left-color: var(--danger); color: var(--danger); }
 .spinner {
   width: 12px; height: 12px;
   border-radius: 50%;
@@ -667,3 +666,51 @@ footer {
 }
 .split-tag-heldout { color: var(--text); border-color: var(--text-muted); }
 .bar-insample { opacity: 0.45; }
+
+/* Problem notices (see components/ErrorNotice.jsx) */
+.notice {
+  --notice-tint: var(--danger);
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  animation: notice-in 0.18s ease-out;
+}
+.notice-info { --notice-tint: var(--text-muted); }
+.notice-icon {
+  flex-shrink: 0;
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  color: var(--notice-tint);
+  background: color-mix(in srgb, var(--notice-tint) 14%, transparent);
+}
+.notice-body { flex: 1; min-width: 0; }
+.notice-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+.notice-message { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+.notice-action {
+  flex-shrink: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+.notice-action:hover { border-color: var(--text-faint); }
+.notice-action:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 2px; }
+.notice-wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+@keyframes notice-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .notice { animation: none; } }
+@media (max-width: 520px) {
+  .notice { flex-wrap: wrap; }
+  .notice-body { flex-basis: calc(100% - 52px); }
+  .notice-action { margin-left: 48px; }
+}
