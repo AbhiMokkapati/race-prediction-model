@@ -1,12 +1,14 @@
 import matplotlib
 matplotlib.use("Agg")  # headless: predict.py/track_visualization.py import pyplot
 
+import logging
 import os
 import threading
 import time
 from collections import defaultdict, deque
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -26,6 +28,22 @@ app = FastAPI(
     redoc_url=None if READ_ONLY else "/redoc",
     openapi_url=None if READ_ONLY else "/openapi.json",
 )
+
+logger = logging.getLogger("uvicorn.error")
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalid_request(request, exc):
+    # FastAPI's default 422 body spells out field names and parser messages.
+    return JSONResponse({"detail": "That request wasn't valid."}, status_code=422)
+
+
+@app.exception_handler(Exception)
+async def _unexpected_error(request, exc):
+    # Full traceback goes to the server log; the client only gets this.
+    logger.error("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+    return JSONResponse({"detail": "Something went wrong. Please try again."}, status_code=500)
+
 
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
