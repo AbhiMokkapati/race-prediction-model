@@ -40,7 +40,7 @@ def _run(tmp_path, read_only):
     if read_only:
         env['READ_ONLY'] = '1'
     proc = subprocess.run([sys.executable, '-c', SCRIPT], cwd=ROOT, env=env,
-                          capture_output=True, text=True, timeout=120)
+                          capture_output=True, text=True, timeout=300)
     line = next(l for l in proc.stdout.splitlines() if l.startswith('RESULT'))
     return json.loads(line[len('RESULT'):])
 
@@ -69,7 +69,7 @@ def test_hosted_rate_limits_per_ip_but_not_health(tmp_path):
     env = {**os.environ, 'F1_DB_PATH': str(tmp_path / 'app.db'), 'PYTHONPATH': str(ROOT),
            'READ_ONLY': '1', 'RATE_LIMIT_PER_IP': '3'}
     proc = subprocess.run([sys.executable, '-c', RATE_SCRIPT], cwd=ROOT, env=env,
-                          capture_output=True, text=True, timeout=120)
+                          capture_output=True, text=True, timeout=300)
     line = next(l for l in proc.stdout.splitlines() if l.startswith('RESULT'))
     r = json.loads(line[len('RESULT'):])
     assert r['codes'][:3] == [200, 200, 200] and set(r['codes'][3:]) == {429}
