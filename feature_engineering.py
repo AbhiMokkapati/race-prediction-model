@@ -5,7 +5,7 @@ import numpy as np
 LABEL_COLUMNS = ['Winner', 'Podium', 'Pole']
 
 
-def prepare_features(training_data, target='Winner', drop_columns=None):
+def prepare_features(training_data, target='Winner', drop_columns=None, train_years=None):
     """
     Prepare features for model training.
     Args:
@@ -13,6 +13,9 @@ def prepare_features(training_data, target='Winner', drop_columns=None):
         target (str): Which label to train on - 'Winner', 'Podium', or 'Pole'
         drop_columns (list): Columns to drop from X, in addition to the label
             columns (which are always dropped)
+        train_years (iterable): seasons the model will actually train on.
+            Missing values are filled with means computed from these seasons
+            only - see _build_feature_matrix.
     Returns:
         tuple: X features and y target
     """
@@ -42,12 +45,25 @@ def prepare_features(training_data, target='Winner', drop_columns=None):
         drop_columns = drop_columns + ['GridPosition', 'quali_gap_to_pole',
                                         'avg_track_temp', 'avg_air_temp', 'avg_humidity', 'rain_flag']
 
-    X = _build_feature_matrix(training_data, drop_columns)
+    X = _build_feature_matrix(training_data, drop_columns, train_years=train_years)
     y = training_data[target]
     return X, y
 
 
-def _build_feature_matrix(training_data, drop_columns):
+def time_split_years(years, test_year_fraction=0.2):
+    """
+    (train_years, test_years) for the time-based split used everywhere a model
+    is trained (model.train_model, ranking._time_based_group_split): the most
+    recent `test_year_fraction` of seasons are held out. Kept here so feature
+    preparation can know which seasons are training data *before* the split
+    happens.
+    """
+    unique_years = sorted(pd.Series(list(years)).dropna().unique())
+    n_test = max(1, round(len(unique_years) * test_year_fraction))
+    return unique_years[:-n_test], unique_years[-n_test:]
+
+
+def _build_feature_matrix(training_data, drop_columns, train_years=None):
     """
     Shared core of prepare_features/prepare_ranking_features: coerce
     would-be-numeric columns, impute, and one-hot encode Team.
@@ -60,6 +76,12 @@ def _build_feature_matrix(training_data, drop_columns):
     GridPosition or a rolling-form rate into hundreds of near-useless
     per-value dummy columns previously went undetected. True categoricals
     (Team, and anything in drop_columns) are left alone.
+
+    Imputation: gaps are filled with column means. When `train_years` is
+    given, those means come from the training seasons only - computing them
+    over every row (as this used to) lets the held-out seasons' values leak
+    into the numbers the model trains on, flattering the held-out score. A
+    column with no values at all in the training seasons is filled with 0.
     """
     data = training_data.copy()
     categorical_cols = set(drop_columns) | {'Team'}
@@ -68,7 +90,13 @@ def _build_feature_matrix(training_data, drop_columns):
             data[col] = pd.to_numeric(data[col], errors='coerce')
 
     numeric_cols = data.select_dtypes(include=[np.number]).columns
-    data[numeric_cols] = data[numeric_cols].fillna(data[numeric_cols].mean())
+
+    if train_years is not None and 'Year' in data.columns:
+        fit_rows = data[data['Year'].isin(list(train_years))]
+    else:
+        fit_rows = data
+    means = fit_rows[numeric_cols].mean().fillna(0)
+    data[numeric_cols] = data[numeric_cols].fillna(means)
 
     return pd.get_dummies(data.drop(columns=drop_columns))
 
@@ -100,7 +128,7 @@ def _finish_order_relevance(position, n_grades=(5, 4, 3, 2, 1, 0)):
     return rest
 
 
-def prepare_ranking_features(training_data, target='Race', drop_columns=None):
+def prepare_ranking_features(training_data, target='Race', drop_columns=None, train_years=None):
     """
     Prepare features and graded relevance labels for a learning-to-rank
     model, grouped by race so a ranker can be trained with group=(field
@@ -118,6 +146,8 @@ def prepare_ranking_features(training_data, target='Race', drop_columns=None):
             session's own qualifying result)
         drop_columns (list): Columns to drop from X, in addition to the
             label columns and the Year/Circuit grouping key
+        train_years (iterable): seasons the ranker will train on; imputation
+            means come from these only (see _build_feature_matrix)
     Returns:
         tuple: (X, y_relevance, group_sizes, meta) where meta is a DataFrame
             with Year/Circuit/Driver/Team aligned to X's row order (for
@@ -145,7 +175,7 @@ def prepare_ranking_features(training_data, target='Race', drop_columns=None):
 
     group_sizes = data.groupby(['Year', 'Circuit'], sort=False).size().values
 
-    X = _build_feature_matrix(data, drop_columns)
+    X = _build_feature_matrix(data, drop_columns, train_years=train_years)
     meta = data[['Year', 'Circuit', 'Driver', 'Team']].copy()
 
     return X, y, group_sizes, meta

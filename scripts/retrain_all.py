@@ -1,10 +1,14 @@
 """
-Rebuild the training dataset from scratch (new form-cache version, so DNF
-history is recomputed) and retrain the rankers used by the app plus the
-rollback classifiers.
+Retrain the rankers used by the app plus the rollback classifiers.
 
-    python scripts/retrain_all.py
+    python scripts/retrain_all.py                  # rebuild the dataset (4 workers, resumable), then train
+    python scripts/retrain_all.py --reuse-dataset  # train from the existing training_data.csv (minutes)
+
+Rebuild the dataset when the underlying data or features changed (bump the form
+cache version in data_collection.py if a cached form feature's meaning changed);
+reuse it when only the training/imputation code changed.
 """
+import argparse
 import sys
 from pathlib import Path
 
@@ -16,5 +20,9 @@ matplotlib.use("Agg")
 import main  # noqa: E402
 
 if __name__ == "__main__":
-    main.train_rankers(reuse_dataset=False, workers=4)  # rebuilds (4 worker processes, resumable) + saves training_data.csv
-    main.train(reuse_dataset=True)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--reuse-dataset", action="store_true")
+    args = ap.parse_args()
+
+    main.train_rankers(reuse_dataset=args.reuse_dataset, workers=4)
+    main.train(reuse_dataset=True)  # reads the CSV the line above just wrote/reused

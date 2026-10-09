@@ -5,7 +5,7 @@ import pandas as pd
 import fastf1
 from config import CACHE_DIR, ANALYSIS_YEARS
 from data_collection import build_training_dataset
-from feature_engineering import prepare_features, prepare_ranking_features
+from feature_engineering import prepare_features, prepare_ranking_features, time_split_years
 from model import train_model, save_model, load_model, plot_feature_importance
 from ranking import train_ranker, _time_based_group_split
 from predict import predict_upcoming_race, predict_qualifying, visualize_predictions, predict_2025_season
@@ -44,10 +44,12 @@ def train(reuse_dataset=False):
         training_data.to_csv(TRAINING_DATA_CSV, index=False)
         print(f"Dataset saved to '{TRAINING_DATA_CSV}' for reuse (train(reuse_dataset=True))")
 
+    train_years, _ = time_split_years(training_data['Year'])
+
     models = {}
     for target, model_filename in MODEL_FILES.items():
         print(f"\nPreparing features for '{target}' model...")
-        X, y = prepare_features(training_data, target=target)
+        X, y = prepare_features(training_data, target=target, train_years=train_years)
 
         print(f"Training '{target}' model...")
         model, feature_importance = train_model(X, y, years=training_data['Year'])
@@ -89,11 +91,14 @@ def train_rankers(reuse_dataset=True, workers=1):
         training_data.to_csv(TRAINING_DATA_CSV, index=False)
         print(f"Dataset saved to '{TRAINING_DATA_CSV}' for reuse")
 
+    train_years, _ = time_split_years(training_data['Year'])
+
     models = {}
     held_out_years = None
     for target, model_filename in RANKER_FILES.items():
         print(f"\nPreparing ranking features for '{target}' ranker...")
-        X, y, group_sizes, meta = prepare_ranking_features(training_data, target=target)
+        X, y, group_sizes, meta = prepare_ranking_features(
+            training_data, target=target, train_years=train_years)
 
         print(f"Training '{target}' ranker...")
         model, feature_importance, metrics = train_ranker(X, y, group_sizes, meta['Year'])
